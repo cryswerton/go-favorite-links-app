@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Link bookmarks</title>
+  <style>
+    :root { --bg:#0f1419; --panel:#1a2332; --border:#2d3a4d; --text:#e7edf5; --muted:#8b9cb3; --accent:#3d8bfd; --danger:#e85d5d; --radius:10px; --font:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; font-family:var(--font); background:radial-gradient(1200px 600px at 20% -10%, #1e2a3d 0%, var(--bg) 55%); color:var(--text); line-height:1.5; }
+    .wrap { max-width:1200px; margin:0 auto; padding:2rem 1.25rem 3rem; }
+    h1 { font-size:1.5rem; font-weight:650; letter-spacing:-0.02em; margin:0 0 .25rem; }
+    .sub { color:var(--muted); font-size:.95rem; margin-bottom:1.75rem; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:1.25rem 1.35rem; margin-bottom:1.5rem; }
+    .row { display:flex; flex-wrap:wrap; gap:.75rem; align-items:flex-end; }
+    label { display:block; font-size:.8rem; color:var(--muted); margin-bottom:.35rem; }
+    .field { flex:1 1 200px; min-width:0; }
+    .url-input-row { display:flex; gap:.5rem; align-items:stretch; }
+    .url-input-row input[type="url"] { flex:1 1 auto; min-width:0; }
+    .url-input-row button.secondary { flex-shrink:0; white-space:nowrap; }
+    input[type="url"], input[type="text"] { width:100%; padding:.55rem .65rem; border-radius:8px; border:1px solid var(--border); background:#121a26; color:var(--text); font-size:.95rem; }
+    input:focus { outline:2px solid rgba(61,139,253,.45); outline-offset:1px; }
+    button { font-family:inherit; font-size:.9rem; cursor:pointer; border-radius:8px; border:1px solid transparent; padding:.55rem 1rem; background:var(--accent); color:#fff; font-weight:600; }
+    button.secondary { background:transparent; border-color:var(--border); color:var(--text); font-weight:500; }
+    button.danger { background:transparent; border-color:rgba(232,93,93,.45); color:#f0a0a0; }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    .toolbar { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1rem; flex-wrap:wrap; }
+    .toolbar-actions { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+    .toolbar-actions label { font-size:.85rem; color:var(--muted); }
+    .toolbar-actions select { font:inherit; font-size:.88rem; padding:.35rem .5rem; border-radius:8px; border:1px solid var(--border); background:var(--panel); color:var(--text); }
+    .toolbar-check { display:inline-flex; align-items:center; gap:.4rem; font-size:.88rem; color:var(--text); cursor:pointer; user-select:none; }
+    .toolbar-check input { width:1rem; height:1rem; accent-color:var(--accent); cursor:pointer; }
+    .msg { font-size:.9rem; padding:.65rem .85rem; border-radius:8px; margin-bottom:1rem; display:none; }
+    .msg.show { display:block; }
+    .msg.err { background:rgba(232,93,93,.12); border:1px solid rgba(232,93,93,.35); color:#ffb4b4; }
+    .msg.ok { background:rgba(61,139,253,.1); border:1px solid rgba(61,139,253,.35); color:#b8d8ff; }
+    .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; }
+    @media (max-width:1024px) { .grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (max-width:700px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:480px) { .grid { grid-template-columns:minmax(0,1fr); } }
+    .tile { border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; background:#121a26; display:flex; flex-direction:column; }
+    .tile-img { aspect-ratio:16/9; background:#0c1018; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    .tile-img img { width:100%; height:100%; object-fit:cover; }
+    .tile-img .ph { color:var(--muted); font-size:.85rem; padding:1rem; text-align:center; }
+    .tile-body { padding:.85rem 1rem 1rem; flex:1; display:flex; flex-direction:column; gap:.5rem; }
+    .tile-title { font-weight:600; font-size:.98rem; word-break:break-word; }
+    .tile-url { font-size:.8rem; color:var(--muted); word-break:break-all; }
+    .tile-actions { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.35rem; align-items:center; }
+    .tile-actions button { padding:.35rem .65rem; font-size:.8rem; }
+    .icon-btn { display:inline-flex; align-items:center; justify-content:center; width:2.25rem; height:2.25rem; padding:0; border-radius:8px; border:1px solid var(--border); background:transparent; color:var(--muted); cursor:pointer; line-height:0; }
+    .icon-btn svg { width:1.15rem; height:1.15rem; flex-shrink:0; }
+    .icon-btn:hover { color:var(--text); border-color:rgba(255,255,255,.2); }
+    .icon-btn[aria-pressed="true"] { color:#f472b6; border-color:rgba(244,114,182,.45); background:rgba(244,114,182,.12); }
+    .icon-btn.icon-like[aria-pressed="true"] { color:#7dd3fc; border-color:rgba(125,211,252,.45); background:rgba(125,211,252,.1); }
+    .icon-btn:disabled { opacity:.55; cursor:not-allowed; }
+    dialog { border:1px solid var(--border); border-radius:var(--radius); background:var(--panel); color:var(--text); padding:0; max-width:min(520px,92vw); width:100%; }
+    dialog::backdrop { background:rgba(0,0,0,.55); }
+    .dlg-head { padding:1rem 1.15rem; border-bottom:1px solid var(--border); font-weight:600; }
+    .dlg-body { padding:1rem 1.15rem 1.25rem; }
+    .dlg-actions { display:flex; justify-content:flex-end; gap:.5rem; margin-top:1rem; }
+    .empty { text-align:center; color:var(--muted); padding:2.5rem 1rem; border:1px dashed var(--border); border-radius:var(--radius); }
+    .pager { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; margin-bottom:.85rem; font-size:.9rem; color:var(--muted); }
+    .pager[hidden] { display:none !important; }
+    .pager-actions { display:flex; gap:.5rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Link bookmarks</h1>
+    <p class="sub">Add a URL — the server reads Open Graph / page title and stores URL, title, and image in JSON.</p>
+    <div id="flash" class="msg" role="status"></div>
+    <div class="card">
+      <div class="toolbar"><strong style="font-size:0.95rem">Add link</strong></div>
+      <form id="add-form" class="row">
+        <div class="field">
+          <label for="new-url">URL</label>
+          <div class="url-input-row">
+            <input id="new-url" name="url" type="url" placeholder="https://example.com/article" required autocomplete="off">
+            <button type="button" class="secondary" id="btn-paste-new-url" aria-label="Paste URL from clipboard">Paste</button>
+          </div>
+        </div>
+        <button type="submit" id="btn-add">Add &amp; fetch</button>
+      </form>
+    </div>
+    <div class="toolbar">
+      <strong style="font-size:0.95rem">Your links</strong>
+      <div class="toolbar-actions">
+        <label for="sort-order">Sort</label>
+        <select id="sort-order" aria-label="Sort links by date added">
+          <option value="desc">Newest first</option>
+          <option value="asc">Oldest first</option>
+        </select>
+        <label class="toolbar-check" for="filter-loved"><input type="checkbox" id="filter-loved">Loved</label>
+        <label class="toolbar-check" for="filter-liked"><input type="checkbox" id="filter-liked">Liked</label>
+        <button type="button" class="secondary" id="btn-refresh">Reload</button>
+        <button type="button" class="secondary" id="btn-download-backup">Download Backup</button>
+      </div>
+    </div>
+    <div id="pager" class="pager" hidden>
+      <span id="pager-summary" aria-live="polite"></span>
+      <div class="pager-actions">
+        <button type="button" class="secondary" id="btn-pager-prev">Previous</button>
+        <button type="button" class="secondary" id="btn-pager-next">Next</button>
+      </div>
+    </div>
+    <div id="list" class="grid" aria-live="polite"></div>
+  </div>
+  <dialog id="edit-dlg">
+    <div class="dlg-head">Edit link</div>
+    <form class="dlg-body" id="edit-form">
+      <input type="hidden" id="edit-id">
+      <div class="field" style="margin-bottom:0.75rem">
+        <label for="edit-url">URL</label>
+        <div class="url-input-row">
+          <input id="edit-url" type="url" required>
+          <button type="button" class="secondary" id="btn-paste-edit-url" aria-label="Paste URL from clipboard">Paste</button>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0.75rem"><label for="edit-title">Title</label><input id="edit-title" type="text"></div>
+      <div class="field" style="margin-bottom:0.75rem"><label for="edit-image">Image URL</label><input id="edit-image" type="text" placeholder="https://…"></div>
+      <div class="dlg-actions"><button type="button" class="secondary" id="edit-cancel">Cancel</button><button type="submit">Save</button></div>
+    </form>
+  </dialog>
+  <script>
+(function () {
+  const flashEl = document.getElementById('flash');
+  const listEl = document.getElementById('list');
+  const addForm = document.getElementById('add-form');
+  const btnAdd = document.getElementById('btn-add');
+  const btnRefresh = document.getElementById('btn-refresh');
+  const sortOrder = document.getElementById('sort-order');
+  const pagerEl = document.getElementById('pager');
+  const pagerSummary = document.getElementById('pager-summary');
+  const btnPagerPrev = document.getElementById('btn-pager-prev');
+  const btnPagerNext = document.getElementById('btn-pager-next');
+  const filterLoved = document.getElementById('filter-loved');
+  const filterLiked = document.getElementById('filter-liked');
+  const ORDER_STORAGE_KEY = 'linksSortOrder';
+  const PAGE_STORAGE_KEY = 'linksCurrentPage';
+  const FILTER_LOVED_STORAGE_KEY = 'linksFilterLoved';
+  const FILTER_LIKED_STORAGE_KEY = 'linksFilterLiked';
+  var currentPage = 1;
+  (function initSavedPage() { try { var raw = localStorage.getItem(PAGE_STORAGE_KEY); if (raw == null || raw === '') return; var n = parseInt(raw, 10); if (!isNaN(n) && n >= 1) { currentPage = n; } } catch (e) {} })();
+  const editDlg = document.getElementById('edit-dlg');
+  const editForm = document.getElementById('edit-form');
+  const editId = document.getElementById('edit-id');
+  const editUrl = document.getElementById('edit-url');
+  const editTitle = document.getElementById('edit-title');
+  const editImage = document.getElementById('edit-image');
+  const editCancel = document.getElementById('edit-cancel');
+  function showFlash(kind, text) { flashEl.className = 'msg show ' + (kind === 'err' ? 'err' : 'ok'); flashEl.textContent = text; }
+  function hideFlash() { flashEl.className = 'msg'; flashEl.textContent = ''; }
+  async function pasteUrlInto(inputEl) {
+    hideFlash();
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') { showFlash('err', 'Clipboard is not available in this browser.'); return; }
+      const text = await navigator.clipboard.readText();
+      const t = text.trim();
+      if (t === '') { showFlash('err', 'Clipboard is empty.'); return; }
+      inputEl.value = t; inputEl.dispatchEvent(new Event('input', { bubbles: true })); inputEl.focus();
+    } catch (e) { showFlash('err', 'Could not read from clipboard.'); }
+  }
+  document.getElementById('btn-paste-new-url').addEventListener('click', function () { pasteUrlInto(document.getElementById('new-url')); });
+  document.getElementById('btn-paste-edit-url').addEventListener('click', function () { pasteUrlInto(editUrl); });
+  async function api(body) {
+    const res = await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json().catch(function () { return {}; });
+    if (!res.ok) { throw new Error(data.error || ('HTTP ' + res.status)); }
+    return data;
+  }
+  var SVG_HEART = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+  var SVG_THUMB = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
+  function applyLinkReactions(tile, link) {
+    var loveBtn = tile.querySelector('[data-react-kind="love"]');
+    var likeBtn = tile.querySelector('[data-react-kind="like"]');
+    if (loveBtn) { loveBtn.setAttribute('aria-pressed', link.loved ? 'true' : 'false'); loveBtn.setAttribute('aria-label', link.loved ? 'Remove love' : 'Love'); }
+    if (likeBtn) { likeBtn.setAttribute('aria-pressed', link.liked ? 'true' : 'false'); likeBtn.setAttribute('aria-label', link.liked ? 'Remove like' : 'Like'); }
+  }
+  async function react(id, kind, tile, btn) {
+    btn.disabled = true; hideFlash();
+    try {
+      const data = await api({ action: 'react', id: id, kind: kind });
+      if (filterLoved.checked || filterLiked.checked) { await loadList(); } else { applyLinkReactions(tile, data.link); }
+    } catch (e) { showFlash('err', e.message || String(e)); } finally { btn.disabled = false; }
+  }
+  function renderPager(total, page, perPage) {
+    if (total === 0) { pagerEl.hidden = true; return; }
+    pagerEl.hidden = false;
+    var totalPages = Math.max(1, Math.ceil(total / perPage));
+    var start = (page - 1) * perPage + 1;
+    var end = Math.min(page * perPage, total);
+    pagerSummary.textContent = 'Page ' + page + ' of ' + totalPages + ' · Showing ' + start + '–' + end + ' of ' + total;
+    btnPagerPrev.disabled = page <= 1;
+    btnPagerNext.disabled = page >= totalPages;
+  }
+  function renderLinks(links, total, filterActive) {
+    listEl.innerHTML = '';
+    if (!links.length) {
+      const e = document.createElement('div');
+      e.className = 'empty'; e.style.gridColumn = '1 / -1';
+      e.textContent = total === 0 ? (filterActive ? 'No links match these filters.' : 'No links yet. Add one above.') : 'No links on this page.';
+      listEl.appendChild(e); return;
+    }
+    links.forEach(function (L) {
+      const tile = document.createElement('article'); tile.className = 'tile'; tile.dataset.id = L.id;
+      const imgWrap = document.createElement('div'); imgWrap.className = 'tile-img';
+      if (L.image) { const img = document.createElement('img'); img.src = L.image; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.onerror = function () { imgWrap.innerHTML = '<span class="ph">Image failed to load</span>'; }; imgWrap.appendChild(img); } else { imgWrap.innerHTML = '<span class="ph">No preview image</span>'; }
+      const body = document.createElement('div'); body.className = 'tile-body';
+      const t = document.createElement('div'); t.className = 'tile-title'; t.textContent = L.title || L.url;
+      const u = document.createElement('a'); u.className = 'tile-url'; u.href = L.url; u.target = '_blank'; u.rel = 'noopener noreferrer'; u.textContent = L.url;
+      const actions = document.createElement('div'); actions.className = 'tile-actions';
+      const bLove = document.createElement('button'); bLove.type = 'button'; bLove.className = 'icon-btn icon-love'; bLove.setAttribute('data-react-kind', 'love'); bLove.setAttribute('aria-pressed', L.loved ? 'true' : 'false'); bLove.setAttribute('aria-label', L.loved ? 'Remove love' : 'Love'); bLove.innerHTML = SVG_HEART; bLove.addEventListener('click', function () { react(L.id, 'love', tile, bLove); });
+      const bLike = document.createElement('button'); bLike.type = 'button'; bLike.className = 'icon-btn icon-like'; bLike.setAttribute('data-react-kind', 'like'); bLike.setAttribute('aria-pressed', L.liked ? 'true' : 'false'); bLike.setAttribute('aria-label', L.liked ? 'Remove like' : 'Like'); bLike.innerHTML = SVG_THUMB; bLike.addEventListener('click', function () { react(L.id, 'like', tile, bLike); });
+      const bOpen = document.createElement('button'); bOpen.type = 'button'; bOpen.className = 'secondary'; bOpen.textContent = 'Open'; bOpen.addEventListener('click', function () { window.open(L.url, '_blank', 'noopener,noreferrer'); });
+      const bEdit = document.createElement('button'); bEdit.type = 'button'; bEdit.className = 'secondary'; bEdit.textContent = 'Edit'; bEdit.addEventListener('click', function () { openEdit(L); });
+      const bRef = document.createElement('button'); bRef.type = 'button'; bRef.className = 'secondary'; bRef.textContent = 'Refetch'; bRef.addEventListener('click', function () { refetch(L.id, bRef); });
+      const bDel = document.createElement('button'); bDel.type = 'button'; bDel.className = 'danger'; bDel.textContent = 'Delete'; bDel.addEventListener('click', function () { removeLink(L.id); });
+      actions.appendChild(bLove); actions.appendChild(bLike); actions.appendChild(bOpen); actions.appendChild(bEdit); actions.appendChild(bRef); actions.appendChild(bDel);
+      body.appendChild(t); body.appendChild(u); body.appendChild(actions); tile.appendChild(imgWrap); tile.appendChild(body); listEl.appendChild(tile);
+    });
+  }
+  function getListOrder() { return sortOrder.value === 'asc' ? 'asc' : 'desc'; }
+  function persistFilters() { try { localStorage.setItem(FILTER_LOVED_STORAGE_KEY, filterLoved.checked ? '1' : '0'); localStorage.setItem(FILTER_LIKED_STORAGE_KEY, filterLiked.checked ? '1' : '0'); } catch (e) {} }
+  async function loadList() {
+    hideFlash();
+    try {
+      const data = await api({ action: 'list', order: getListOrder(), page: currentPage, filter_loved: !!filterLoved.checked, filter_liked: !!filterLiked.checked });
+      var total = typeof data.total === 'number' ? data.total : 0;
+      var page = typeof data.page === 'number' ? data.page : currentPage;
+      var perPage = typeof data.per_page === 'number' ? data.per_page : 20;
+      currentPage = page;
+      try { localStorage.setItem(PAGE_STORAGE_KEY, String(page)); } catch (e) {}
+      renderLinks(data.links || [], total, !!filterLoved.checked || !!filterLiked.checked);
+      renderPager(total, page, perPage);
+    } catch (e) { showFlash('err', e.message || String(e)); }
+  }
+  btnPagerPrev.addEventListener('click', function () { if (currentPage <= 1) return; currentPage -= 1; loadList(); });
+  btnPagerNext.addEventListener('click', function () { currentPage += 1; loadList(); });
+  addForm.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    const url = document.getElementById('new-url').value.trim();
+    if (!url) return;
+    btnAdd.disabled = true; hideFlash();
+    try {
+      const data = await api({ action: 'create', url: url });
+      showFlash('ok', data.preview_warning ? ('Saved. Note: ' + data.preview_warning) : 'Link added.');
+      addForm.reset(); currentPage = 1; await loadList();
+    } catch (e) { showFlash('err', e.message || String(e)); } finally { btnAdd.disabled = false; }
+  });
+  btnRefresh.addEventListener('click', function () { loadList(); });
+  document.getElementById('btn-download-backup').addEventListener('click', function () { window.location.href = '/download?backup=1'; });
+  (function initSortOrder() {
+    try { var saved = localStorage.getItem(ORDER_STORAGE_KEY); if (saved === 'asc' || saved === 'desc') sortOrder.value = saved; } catch (e) {}
+    sortOrder.addEventListener('change', function () { try { localStorage.setItem(ORDER_STORAGE_KEY, getListOrder()); } catch (e) {} currentPage = 1; loadList(); });
+  })();
+  (function initReactionFilters() {
+    try { if (localStorage.getItem(FILTER_LOVED_STORAGE_KEY) === '1') filterLoved.checked = true; if (localStorage.getItem(FILTER_LIKED_STORAGE_KEY) === '1') filterLiked.checked = true; } catch (e) {}
+    filterLoved.addEventListener('change', function () { persistFilters(); currentPage = 1; loadList(); });
+    filterLiked.addEventListener('change', function () { persistFilters(); currentPage = 1; loadList(); });
+  })();
+  function openEdit(L) { editId.value = L.id; editUrl.value = L.url; editTitle.value = L.title || ''; editImage.value = L.image || ''; editDlg.showModal(); }
+  editCancel.addEventListener('click', function () { editDlg.close(); });
+  editForm.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    try { await api({ action: 'update', id: editId.value, url: editUrl.value.trim(), title: editTitle.value, image: editImage.value.trim() }); editDlg.close(); showFlash('ok', 'Saved.'); await loadList(); } catch (e) { showFlash('err', e.message || String(e)); }
+  });
+  async function refetch(id, btn) {
+    btn.disabled = true; hideFlash();
+    try {
+      const data = await api({ action: 'refetch', id: id });
+      showFlash('ok', data.preview_warning ? ('Refetched. Note: ' + data.preview_warning) : 'Preview updated from the page.');
+      await loadList();
+    } catch (e) { showFlash('err', e.message || String(e)); } finally { btn.disabled = false; }
+  }
+  async function removeLink(id) {
+    if (!confirm('Delete this link?')) return;
+    hideFlash();
+    try { await api({ action: 'delete', id: id }); showFlash('ok', 'Deleted.'); await loadList(); } catch (e) { showFlash('err', e.message || String(e)); }
+  }
+  loadList();
+})();
+  </script>
+</body>
+</html>

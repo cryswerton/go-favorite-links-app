@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+
+# Binaries
+links-app
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go build/test artifacts
+*.test
+*.out
+coverage.out
+
+# Runtime data
+data/links.json
